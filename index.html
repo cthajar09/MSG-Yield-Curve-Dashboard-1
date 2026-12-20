@@ -3,135 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MGS Yield Curve Dashboard</title>
+  <title>MGS Curve Monitor · BNM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
-      --bg: #f6f8fb;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --blue: #1d4ed8;
-      --red: #e11d48;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #162033;
+      --line: #24324a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --gold: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top right, #13233b 0%, var(--bg) 55%);
       color: var(--text);
-      padding: 20px;
+      font-family: "Inter", system-ui, sans-serif;
+      padding: 24px;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    header {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
+    .container { max-width: 1140px; margin: 0 auto; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
     }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    .sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    h1 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
     .kpi {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-left: 3px solid var(--emerald);
+      border-radius: 10px;
       padding: 14px 16px;
     }
-    .kpi-label { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.75rem; font-weight: 700; margin: 4px 0; }
-    .kpi-note { font-size: 0.85rem; color: var(--muted); }
-    .grid {
+    .kpi.alt { border-left-color: var(--gold); }
+    .kpi-t { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-v { font-family: "Space Grotesk", sans-serif; font-size: 1.7rem; font-weight: 700; margin: 4px 0; }
+    .kpi-s { font-size: 0.84rem; color: var(--muted); }
+    .charts {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 16px;
+      margin-bottom: 16px;
     }
-    .card {
-      background: var(--card);
+    @media (max-width: 900px) {
+      .charts { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 16px;
     }
-    .card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.05rem;
+      color: #f8fafc;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     th, td {
       padding: 10px 12px;
       border-bottom: 1px solid var(--line);
       text-align: left;
     }
-    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
-    .footer {
-      margin-top: 14px;
-      font-size: 0.85rem;
+    th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+    .note {
+      margin-top: 12px;
       color: var(--muted);
+      font-size: 0.82rem;
     }
+    code { color: #fcd34d; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>Malaysian Government Securities (MGS) Yield Curve Dashboard</h1>
-      <p class="sub">Reading the Yield Curve · Window: 1 December 2025 – 30 November 2026 · Source: Bank Negara Malaysia (BNM)</p>
-    </header>
+  <div class="container">
+    <div class="top">
+      <div>
+        <h1>MGS Term Structure &amp; Spread Review</h1>
+        <div class="meta">1 December 2025 – 30 November 2026 · Source: Bank Negara Malaysia (BNM)</div>
+      </div>
+      <div class="badge">Tenor Order: 3Y → 5Y → 7Y → 10Y</div>
+    </div>
 
-    <section class="kpis">
+    <div class="kpis">
       <div class="kpi">
-        <div class="kpi-label">Slope (2025-12-01)</div>
-        <div class="kpi-val">42 bps</div>
-        <div class="kpi-note">10Y (3.46%) − 3Y (3.04%)</div>
+        <div class="kpi-t">Opening 10Y–3Y Slope</div>
+        <div class="kpi-v">42 bps</div>
+        <div class="kpi-s">2025-12-01 (3.46% − 3.04%)</div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">Slope (2026-11-30)</div>
-        <div class="kpi-val">44 bps</div>
-        <div class="kpi-note">10Y (3.80%) − 3Y (3.36%)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Curve Change</div>
-        <div class="kpi-val">+2 bps</div>
-        <div class="kpi-note">Yield curve steepened</div>
+      <div class="kpi alt">
+        <div class="kpi-t">Closing 10Y–3Y Slope</div>
+        <div class="kpi-v">44 bps</div>
+        <div class="kpi-s">2026-11-30 (3.80% − 3.36%)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Latest 3Y / 10Y (2026-11-30)</div>
-        <div class="kpi-val">3.36% / 3.80%</div>
-        <div class="kpi-note">Up from 3.04% / 3.46%</div>
+        <div class="kpi-t">Net Steepening</div>
+        <div class="kpi-v">+2 bps</div>
+        <div class="kpi-s">Long end widened slightly</div>
       </div>
-    </section>
-
-    <section class="grid">
-      <div class="card">
-        <h2>1. MGS Yield Curve Comparison (3Y → 5Y → 7Y → 10Y)</h2>
-        <div id="curveChart" style="height: 360px;"></div>
+      <div class="kpi alt">
+        <div class="kpi-t">Closing 3Y / 10Y</div>
+        <div class="kpi-v">3.36% / 3.80%</div>
+        <div class="kpi-s">Up from 3.04% / 3.46%</div>
       </div>
+    </div>
 
-      <div class="card">
-        <h2>2. Reference Snapshot Table</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Tenor</th>
-              <th>1 December 2025</th>
-              <th>30 November 2026</th>
-              <th>Change</th>
-            </tr>
-          </thead>
-          <tbody id="snapBody"></tbody>
-        </table>
+    <div class="charts">
+      <div class="panel">
+        <h2>Term Structure Snapshot</h2>
+        <div id="curvePlot" style="height: 340px;"></div>
       </div>
-    </section>
+      <div class="panel">
+        <h2>Yield Shift by Tenor (bps)</h2>
+        <div id="shiftPlot" style="height: 340px;"></div>
+      </div>
+    </div>
 
-    <div class="footer">
-      Note: Yields are expressed as % p.a. Embedded snapshot reflects the 1 Dec 2025 and 30 Nov 2026 endpoints from the MGS dataset; replace the <code>SNAPSHOT</code> array below if you want to plug in full daily series.
+    <div class="panel">
+      <h2>Endpoint Reference Table</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Tenor</th>
+            <th>1 Dec 2025</th>
+            <th>30 Nov 2026</th>
+            <th>Shift (bps)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      Update <code>SNAPSHOT</code> below with verified 5Y and 7Y values from the cleaned BNM dataset before final submission.
     </div>
   </div>
 
@@ -142,47 +182,74 @@
       "2026-11-30": { "3Y": 3.36, "5Y": 3.58, "7Y": 3.75, "10Y": 3.80 }
     };
 
-    const yStart = TENORS.map(t => SNAPSHOT["2025-12-01"][t]);
-    const yEnd   = TENORS.map(t => SNAPSHOT["2026-11-30"][t]);
+    const startVals = TENORS.map(t => SNAPSHOT["2025-12-01"][t]);
+    const endVals   = TENORS.map(t => SNAPSHOT["2026-11-30"][t]);
+    const shiftsBps = TENORS.map((t, i) => Math.round((endVals[i] - startVals[i]) * 100));
 
-    Plotly.newPlot("curveChart", [
+    const darkLayout = {
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: "#cbd5e1", family: "Inter, sans-serif" },
+      margin: { t: 18, r: 16, b: 46, l: 52 }
+    };
+
+    Plotly.newPlot("curvePlot", [
       {
         x: TENORS,
-        y: yStart,
+        y: startVals,
         mode: "lines+markers",
-        name: "2025-12-01",
-        line: { color: "#1d4ed8", width: 3 },
+        name: "1 Dec 2025",
+        line: { color: "#10b981", width: 3 },
         marker: { size: 8 }
       },
       {
         x: TENORS,
-        y: yEnd,
+        y: endVals,
         mode: "lines+markers",
-        name: "2026-11-30",
-        line: { color: "#e11d48", width: 3 },
+        name: "30 Nov 2026",
+        line: { color: "#f59e0b", width: 3 },
         marker: { size: 8 }
       }
     ], {
-      xaxis: { title: "Bond Tenure", categoryorder: "array", categoryarray: TENORS },
-      yaxis: { title: "Yield (% p.a.)", rangemode: "normal" },
-      margin: { t: 20, r: 20, b: 50, l: 55 },
-      legend: { orientation: "h", y: 1.12 }
+      ...darkLayout,
+      xaxis: { title: "Tenor", categoryorder: "array", categoryarray: TENORS, gridcolor: "#1e293b" },
+      yaxis: { title: "Yield (% p.a.)", gridcolor: "#1e293b" },
+      legend: { orientation: "h", y: 1.14 }
     }, { responsive: true });
 
-    const tbody = document.getElementById("snapBody");
-    TENORS.forEach(t => {
-      const a = SNAPSHOT["2025-12-01"][t];
-      const b = SNAPSHOT["2026-11-30"][t];
-      const diffBps = Math.round((b - a) * 100);
+    Plotly.newPlot("shiftPlot", [
+      {
+        x: TENORS,
+        y: shiftsBps,
+        type: "bar",
+        marker: { color: ["#10b981", "#34d399", "#fbbf24", "#f59e0b"] }
+      }
+    ], {
+      ...darkLayout,
+      xaxis: { title: "Tenor", categoryorder: "array", categoryarray: TENORS, gridcolor: "#1e293b" },
+      yaxis: { title: "Change (bps)", gridcolor: "#1e293b" }
+    }, { responsive: true });
+
+    const tbody = document.getElementById("tableBody");
+    TENORS.forEach((t, i) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${t}</strong></td>
-        <td>${a.toFixed(2)}%</td>
-        <td>${b.toFixed(2)}%</td>
-        <td>${diffBps >= 0 ? "+" : ""}${diffBps} bps</td>
+        <td>${startVals[i].toFixed(2)}%</td>
+        <td>${endVals[i].toFixed(2)}%</td>
+        <td>${shiftsBps[i] >= 0 ? "+" : ""}${shiftsBps[i]} bps</td>
       `;
       tbody.appendChild(tr);
     });
   </script>
 </body>
 </html>
+  
+   
+     
+    
+    
+    
+    
+    
+  
